@@ -442,14 +442,14 @@
           </div>
         </div>
 
-        <!-- First run on this browser: the teacher creates the first account here. No pre-set password exists anywhere. -->
+        <!-- First run on this browser: the Admin Teacher creates the first account here. No pre-set password exists anywhere. -->
         <div id="setup-panel" style="display:none">
-          <h2>First-time setup — teacher, create your account</h2>
-          <p class="login-lede">No account exists on this browser yet, and <b>there is no default password</b>. Teacher: choose your own user ID and password below — you set them, right here inside the website. After this, you will assign every student their ID &amp; password from <b>Teacher Admin</b> inside the app.</p>
+          <h2>First-time setup — Admin Teacher, create your account</h2>
+          <p class="login-lede">No account exists on this browser yet, and <b>there is no default password</b>. Admin Teacher: choose your own user ID and password below — you set them, right here inside the website. This first account keeps <b>Teacher Admin</b>. After this, you will assign every other login from <b>Teacher Admin</b> inside the app — students, and separate <b>Teacher (class only, no Admin)</b> logins for other teachers.</p>
           <div class="login-error" id="setup-error" role="alert"></div>
           <form onsubmit="return doSetup(event)">
             <div class="field" style="margin-bottom:12px">
-              <label for="su-id">Teacher user ID</label>
+              <label for="su-id">Admin Teacher user ID</label>
               <input id="su-id" autocomplete="username" placeholder="e.g. teacher" autocapitalize="none" spellcheck="false" />
             </div>
             <div class="field" style="margin-bottom:12px">
@@ -465,7 +465,7 @@
               <input id="su-pw2" type="password" autocomplete="new-password" placeholder="Same password again" />
             </div>
             <label class="show-pw"><input type="checkbox" onchange="document.getElementById('su-pw').type = this.checked ? 'text' : 'password'; document.getElementById('su-pw2').type = this.checked ? 'text' : 'password'" /> Show passwords</label>
-            <button class="btn primary" type="submit" style="width:100%;margin-top:14px;min-height:2.8rem;font-size:1rem">Create teacher account &amp; sign in →</button>
+            <button class="btn primary" type="submit" style="width:100%;margin-top:14px;min-height:2.8rem;font-size:1rem">Create Admin Teacher account &amp; sign in →</button>
           </form>
           <p class="login-note">Write this password down somewhere private — the app stores only a protected hash and can never show it back to you. Use a password made only for this practice app, never your Gmail/Facebook password.</p>
         </div>
@@ -486,7 +486,7 @@
             <label class="show-pw"><input type="checkbox" id="login-showpw" onchange="document.getElementById('login-pw').type = this.checked ? 'text' : 'password'" /> Show password</label>
             <button class="btn primary" type="submit" style="width:100%;margin-top:14px;min-height:2.8rem;font-size:1rem">Sign in →</button>
           </form>
-          <p class="login-note"><b>Please note:</b> accounts live in <b>this browser on this device</b>. Your teacher creates IDs on the device and browser you will actually use — for example the shared classroom device. An ID created on a different phone or laptop will not sign in here. Students: if you don’t have an ID yet, ask your teacher to add you in <b>Teacher Admin</b> on this device. Forgot your password? Your teacher can reset it there too. Signing out returns you to this screen.</p>
+          <p class="login-note"><b>Please note:</b> accounts live in <b>this browser on this device</b>. The Admin Teacher creates IDs on the device and browser you will actually use — for example the shared classroom device. An ID created on a different phone or laptop will not sign in here. Students and teachers: if you don’t have an ID yet, ask the Admin Teacher to add you in <b>Teacher Admin</b> on this device. Forgot your password? Only the Admin Teacher can reset it there. Signing out returns you to this screen.</p>
         </div>
       </div>
     </div>
@@ -836,7 +836,7 @@
       var currentView = "desktop";
       function showView(name) {
         if (name === "admin" && !(typeof currentUser !== "undefined" && currentUser && currentUser.role === "teacher")) {
-          showToast("Teacher Admin is only for the teacher account. Students use the ID and password their teacher assigned them.");
+          showToast("Teacher Admin is only for the Admin Teacher account. Teachers (class only) and students use all class modules, but cannot manage accounts.");
           name = "desktop";
         }
         currentView = name;
@@ -2028,8 +2028,19 @@
       function startLearn(i) { learnLesson = i || 0; learnStep = 0; showView("learn"); }
 
       /* ================= LOGIN & TEACHER-ASSIGNED ACCOUNTS =================
-         The teacher assigns every user ID + password from INSIDE this website
-         (Teacher Admin). Accounts are saved in this browser (localStorage) for
+         The Admin Teacher assigns every user ID + password from INSIDE this
+         website (Teacher Admin). Roles:
+           "teacher"    = Admin Teacher — full access incl. Teacher Admin
+                          (the first-time setup account; e.g. Shehroz).
+           "instructor" = Teacher, class only — every class module (Desktop,
+                          Claims, Billing, Accounting, Manage Patients,
+                          Patient Portal, Manage Office, Learn Mode,
+                          Medical Coding) but NO Teacher Admin and no
+                          account create / reset / remove (e.g. Ahmad).
+           "student"    = Student — class modules, no Teacher Admin.
+         No account for the class-only teacher is pre-created and no default
+         ID/password exists for them: the Admin Teacher creates it in
+         Teacher Admin. Accounts are saved in this browser (localStorage) for
          this site only; passwords are stored as salted hashes, never in plain
          text, and are never displayed anywhere. Login state is memory-only:
          refreshing the page signs you out and returns to the login screen.
@@ -2037,6 +2048,12 @@
          server-side security. */
       var ACC_KEY = "vorlen_practice_accounts_v1";
       var currentUser = null; // { id, name, role } — session-only, never persisted
+      function isAdminRole(role) { return role === "teacher"; }
+      function roleLabel(role) {
+        if (role === "teacher") return "Admin Teacher";
+        if (role === "instructor") return "Teacher";
+        return "Student";
+      }
       function hashPw(pw, salt) {
         var s = String(salt) + "::" + String(pw), h1 = 0xdeadbeef, h2 = 0x41c6ce57, i, ch;
         for (i = 0; i < s.length; i++) { ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
@@ -2095,8 +2112,8 @@
         saveAccounts();
         document.getElementById("setup-error").classList.remove("show");
         enterApp(acc);
-        openModal("Teacher account created — now assign your students",
-          '<p style="margin-top:0">You are signed in as <b>' + esc(acc.name) + '</b> (ID: <span class="mono">' + esc(acc.id) + '</span>, Teacher).</p><p>Next: open <b>Teacher Admin</b> in the left menu and add each student with their own user ID &amp; password — you assign them all from inside this website, exactly as you asked. Remember: accounts are saved in <b>this browser on this device</b>, so assign IDs on the device/browser your class will actually use.</p>',
+        openModal("Admin Teacher account created — now assign your class",
+          '<p style="margin-top:0">You are signed in as <b>' + esc(acc.name) + '</b> (ID: <span class="mono">' + esc(acc.id) + '</span>, Admin Teacher). Teacher Admin stays with this account.</p><p>Next: open <b>Teacher Admin</b> in the left menu and add each person with their own user ID &amp; password — you assign them all from inside this website. For another teacher (for example Ahmad Bin Asmat), choose the role <b>Teacher — class modules only, no Admin</b>: they get every class module but never see Teacher Admin and cannot create, reset or remove accounts. Remember: accounts are saved in <b>this browser on this device</b>, so assign IDs on the device/browser your class will actually use.</p>',
           '<button class="btn" onclick="closeModal()">Start practising</button><button class="btn primary" onclick="closeModal();showView(\'admin\')">Open Teacher Admin →</button>');
         return false;
       }
@@ -2125,7 +2142,7 @@
         }
         document.getElementById("login-pw").value = "";
         enterApp(acc);
-        showToast("Welcome, " + acc.name + " — signed in as " + (acc.role === "teacher" ? "Teacher" : "Student") + ".");
+        showToast("Welcome, " + acc.name + " — signed in as " + roleLabel(acc.role) + ".");
         return false;
       }
       function doLogout() {
@@ -2151,17 +2168,21 @@
         box.style.display = "flex";
         document.getElementById("session-avatar").textContent = initials(currentUser.name);
         document.getElementById("session-name").textContent = currentUser.name;
-        document.getElementById("session-role").textContent = (currentUser.role === "teacher" ? "Teacher · " : "Student · ") + "ID: " + currentUser.id;
-        var isTeacher = currentUser.role === "teacher";
-        document.getElementById("nav-admin").style.display = isTeacher ? "" : "none";
-        document.getElementById("nav-admin-label").style.display = isTeacher ? "" : "none";
+        document.getElementById("session-role").textContent = roleLabel(currentUser.role) + " · ID: " + currentUser.id;
+        var isAdmin = isAdminRole(currentUser.role);
+        document.getElementById("nav-admin").style.display = isAdmin ? "" : "none";
+        document.getElementById("nav-admin-label").style.display = isAdmin ? "" : "none";
         var cnt = document.getElementById("nav-admin-count");
-        cnt.style.display = isTeacher ? "" : "none"; cnt.textContent = accounts.length;
-        document.getElementById("side-session").innerHTML = "Signed in as <b style='color:#fff'>" + esc(currentUser.name) + "</b> (" + (isTeacher ? "Teacher" : "Student") + ") · ID: " + esc(currentUser.id);
+        cnt.style.display = isAdmin ? "" : "none"; cnt.textContent = accounts.length;
+        document.getElementById("side-session").innerHTML = "Signed in as <b style='color:#fff'>" + esc(currentUser.name) + "</b> (" + roleLabel(currentUser.role) + ") · ID: " + esc(currentUser.id);
       }
 
       /* ================= TEACHER ADMIN ================= */
-      function rolePill(role) { return role === "teacher" ? '<span class="pill red">Teacher</span>' : '<span class="pill blue">Student</span>'; }
+      function rolePill(role) {
+        if (role === "teacher") return '<span class="pill red">Admin Teacher</span>';
+        if (role === "instructor") return '<span class="pill green">Teacher · no Admin</span>';
+        return '<span class="pill blue">Student</span>';
+      }
       function renderAdmin() {
         if (!currentUser || currentUser.role !== "teacher") return;
         var rows = accounts.map(function (a) {
@@ -2174,21 +2195,22 @@
             "<td data-label='Password'><span class='pill gray'>Assigned · hidden</span></td>" +
             "<td data-label='Added'>" + esc(a.created || "—") + "</td>" +
             "<td data-label='Actions'><div class='admin-actions'><button class='btn small' onclick=\"adminResetPw('" + esc(a.id) + "')\">Reset password</button>" +
-            (canRemove ? "<button class='btn small danger' onclick=\"adminRemoveUser('" + esc(a.id) + "')\">Remove</button>" : '<span style="color:var(--muted);font-size:.8rem">' + (isSelf ? "Your own account" : "Last teacher account") + "</span>") +
+            (canRemove ? "<button class='btn small danger' onclick=\"adminRemoveUser('" + esc(a.id) + "')\">Remove</button>" : '<span style="color:var(--muted);font-size:.8rem">' + (isSelf ? "Your own account" : "Last Admin Teacher account") + "</span>") +
             "</div></td></tr>";
         }).join("");
         document.getElementById("view-admin").innerHTML =
-          tip("", "<b>Teacher Admin — you assign every login from inside this website.</b> Add a student below with a user ID and password, then give that student exactly those two things. Only the IDs listed here can sign in <b>on this browser/device</b>. Students see everything in the practice lab <b>except</b> this Admin screen.") +
+          tip("", "<b>Teacher Admin — only the Admin Teacher sees this screen, and you assign every login from inside this website.</b> Add a person below with a user ID and password, then give them exactly those two things. Only the IDs listed here can sign in <b>on this browser/device</b>. <b>Teacher (class only)</b> logins — for example for Ahmad Bin Asmat — get every class module (Desktop, Claims, Billing, Accounting, Manage Patients, Patient Portal, Manage Office, Learn Mode, Medical Coding) but <b>never</b> see this Admin screen and cannot create, reset or remove accounts. Students likewise never see Admin.") +
           '<div class="grid two-eq">' +
             '<div class="card"><div class="card-h"><h2>Assign a new user ID &amp; password</h2></div><div class="card-b">' +
               '<div class="login-error" id="adm-add-error"></div>' +
               '<form onsubmit="return adminAddUser(event)"><div class="frow">' +
                 '<div class="field span6"><label>User ID <span class="req">*</span></label><input id="adm-new-id" placeholder="e.g. student01" autocapitalize="none" spellcheck="false" /><span class="ferr"></span></div>' +
-                '<div class="field span6"><label>Display name</label><input id="adm-new-name" placeholder="e.g. Ayesha Khan" /></div>' +
+                '<div class="field span6"><label>Display name</label><input id="adm-new-name" placeholder="e.g. Ahmad Bin Asmat" /></div>' +
                 '<div class="field span6"><label>Password <span class="req">*</span></label><input id="adm-new-pw" type="text" placeholder="Min. 6 characters" autocomplete="off" /></div>' +
-                '<div class="field span6"><label>Role</label><select id="adm-new-role"><option value="student">Student — no Admin access</option><option value="teacher">Teacher — full access incl. Admin</option></select></div>' +
+                '<div class="field span6"><label>Role</label><select id="adm-new-role"><option value="student">Student — class modules, no Admin</option><option value="instructor">Teacher — class modules only, no Admin (e.g. Ahmad)</option><option value="teacher">Admin Teacher — full access incl. Admin</option></select></div>' +
               '</div>' +
               '<div class="btn-row"><button class="btn primary" type="submit">+ Add user</button><span style="color:var(--muted);font-size:.85rem">Write the ID &amp; password down and hand them to that person yourself.</span></div></form>' +
+              '<p style="margin:12px 0 0;color:var(--ink-2);font-size:.87rem;line-height:1.55"><b>For Ahmad Bin Asmat:</b> pick any user ID you like, set Display name to <b>Ahmad Bin Asmat</b>, choose a password, and select <b>Teacher — class modules only, no Admin</b>. No ID or password is pre-set for him — whatever you type here is what he will use. He will sign in to all class modules, but Teacher Admin will not appear for him.</p>' +
             "</div></div>" +
             '<div class="card"><div class="card-h"><h2>Change my password</h2></div><div class="card-b">' +
               '<div class="login-error" id="adm-pw-error"></div><div id="adm-pw-ok">' + (adminPwNotice ? '<div class="okbox">' + esc(adminPwNotice) + "</div>" : "") + '</div>' +
@@ -2204,10 +2226,11 @@
           '<div class="card"><div class="card-h"><h2>How this login works — read once</h2></div><div class="card-b" style="font-size:.92rem">' +
             '<ul style="margin:0;padding-left:20px;line-height:1.65">' +
               "<li><b>Assigned inside the website:</b> there is no sign-up page. If an ID is not in the list above, it cannot sign in — exactly what you asked for.</li>" +
-              "<li><b>Saved on this device &amp; browser only:</b> accounts live in this browser’s storage for this site. The list does <b>not</b> travel with the link — a copy of this app on another address (for example the practice subdomain) keeps its <b>own separate list</b>, and each student’s own phone/browser starts with only the starter teacher account until you assign IDs there.</li>" +
+              "<li><b>Three roles:</b> <b>Admin Teacher</b> (this account) — everything, including this Admin screen. <b>Teacher · no Admin</b> — every class module, but no Admin screen and no creating, resetting or removing accounts; use this for Ahmad Bin Asmat. <b>Student</b> — class modules, no Admin.</li>" +
+              "<li><b>Saved on this device &amp; browser only:</b> accounts live in this browser’s storage for this site. The list does <b>not</b> travel with the link — a copy of this app on another address (for example the practice subdomain) keeps its <b>own separate list</b>, and each student’s own phone/browser starts with only the starter Admin Teacher account until you assign IDs there.</li>" +
               "<li><b>Passwords are protected, not displayed:</b> only a salted hash is stored — the app itself cannot show anyone’s password back. Use <b>Reset password</b> when someone forgets theirs.</li>" +
               "<li><b>Session-only sign-in:</b> refreshing the page or signing out returns to the login screen, so a shared classroom device does not stay logged in.</li>" +
-              "<li><b>Keep your teacher password safe:</b> there is no default or back-door password. If you forget yours and no other teacher account exists, the only recovery is clearing this site’s browser data — that deletes every account saved here and brings back the first-time setup, where you create a fresh teacher password. So keep your password written down somewhere private.</li>" +
+              "<li><b>Keep your Admin Teacher password safe:</b> there is no default or back-door password. If you forget yours and no other Admin Teacher account exists, the only recovery is clearing this site’s browser data — that deletes every account saved here and brings back the first-time setup, where you create a fresh Admin Teacher password. So keep your password written down somewhere private.</li>" +
               "<li><b>Honest limit:</b> this is a classroom lock that runs inside the page, not bank-grade server security — someone who can inspect the page’s code could bypass it. Use simple passwords made only for this practice app, never your Gmail/Facebook password.</li>" +
             "</ul></div></div>";
         adminPwNotice = "";
@@ -2221,6 +2244,7 @@
       function cleanUserId(raw) { return String(raw || "").trim().replace(/\s+/g, "").toLowerCase(); }
       function adminAddUser(ev) {
         if (ev) ev.preventDefault();
+        if (!currentUser || currentUser.role !== "teacher") { showToast("Only the Admin Teacher can add accounts."); return false; }
         var id = cleanUserId(document.getElementById("adm-new-id").value);
         var name = document.getElementById("adm-new-name").value.trim();
         var pw = document.getElementById("adm-new-pw").value;
@@ -2231,14 +2255,15 @@
         if (!pw || pw.length < 6) { adminFormError("adm-add-error", "Password must be at least 6 characters. Make one up just for this app."); return false; }
         accounts.push(makeAccount(id, name || id, role, pw));
         saveAccounts();
-        logActivity("Teacher assigned a login: " + id + " (" + role + ").");
-        showToast("User added: " + id + " — now give that ID and its password to the " + role + ".");
+        logActivity("Admin Teacher assigned a login: " + id + " (" + roleLabel(role) + ").");
+        showToast("User added: " + id + " (" + roleLabel(role) + ") — now give that ID and its password to that person.");
         renderAdmin();
         return false;
       }
       var adminPwNotice = "";
       var pendingResetId = null;
       function adminResetPw(id) {
+        if (!currentUser || currentUser.role !== "teacher") { showToast("Only the Admin Teacher can reset passwords."); return; }
         var acc = findAccount(id); if (!acc) return;
         pendingResetId = acc.id;
         openModal("Reset password — " + acc.id,
@@ -2249,6 +2274,7 @@
           '<button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="adminDoReset()">Save new password</button>');
       }
       function adminDoReset() {
+        if (!currentUser || currentUser.role !== "teacher") { closeModal(); return; }
         var acc = findAccount(pendingResetId); if (!acc) { closeModal(); return; }
         var pw = document.getElementById("adm-reset-pw").value;
         var pw2 = document.getElementById("adm-reset-pw2").value;
@@ -2261,13 +2287,15 @@
       }
       var pendingRemoveId = null;
       function adminRemoveUser(id) {
+        if (!currentUser || currentUser.role !== "teacher") { showToast("Only the Admin Teacher can remove accounts."); return; }
         var acc = findAccount(id); if (!acc) return;
         pendingRemoveId = acc.id;
         openModal("Remove this account?",
-          '<p style="margin:0"><b>' + esc(acc.name) + '</b> (ID: <span class="mono">' + esc(acc.id) + '</span>, ' + acc.role + ') will no longer be able to sign in on this browser. Their practice work (patients, claims) is not deleted. This cannot be undone — you would have to add the ID again.</p>',
+          '<p style="margin:0"><b>' + esc(acc.name) + '</b> (ID: <span class="mono">' + esc(acc.id) + '</span>, ' + roleLabel(acc.role) + ') will no longer be able to sign in on this browser. Their practice work (patients, claims) is not deleted. This cannot be undone — you would have to add the ID again.</p>',
           '<button class="btn" onclick="closeModal()">Cancel</button><button class="btn danger" onclick="adminDoRemove()">Remove account</button>');
       }
       function adminDoRemove() {
+        if (!currentUser || currentUser.role !== "teacher") { closeModal(); return; }
         accounts = accounts.filter(function (a) { return a.id !== pendingRemoveId; });
         saveAccounts(); closeModal();
         showToast("Account removed: " + pendingRemoveId);
@@ -2276,6 +2304,7 @@
       }
       function adminChangeOwnPw(ev) {
         if (ev) ev.preventDefault();
+        if (!currentUser || currentUser.role !== "teacher") return false;
         var acc = findAccount(currentUser.id); if (!acc) return false;
         var cur = document.getElementById("adm-cur-pw").value;
         var npw = document.getElementById("adm-npw").value;
@@ -2288,7 +2317,7 @@
         acc.salt = makeSalt(); acc.hash = hashPw(npw, acc.salt);
         saveAccounts();
         adminPwNotice = "Your password has been changed. Use the new password next time you sign in on this browser — and keep it written down somewhere private.";
-        showToast("Teacher password changed.");
+        showToast("Admin Teacher password changed.");
         renderAdmin();
         return false;
       }
