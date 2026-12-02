@@ -1,0 +1,21 @@
+name: Replace index.html
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace index.html with uploaded file
+        run: |
+          ls -l
+          test -f medical-billing-practice.html || { echo "uploaded file not found"; exit 1; }
+          mv medical-billing-practice.html index.html
+          git config user.name "vorlenacademy"
+          git config user.email "volrenacademy@gmail.com"
+          git add -A
+          git status --short
+          git commit -m "Replace index.html with new Teacher-role version" || echo "nothing to commit"
+          git push
