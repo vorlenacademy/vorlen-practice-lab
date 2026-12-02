@@ -1,0 +1,24 @@
+name: Rename practice file to index
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/rename-to-index.yml'
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename file to index.html
+        run: |
+          if [ -f medical-billing-practice.html ] && [ ! -f index.html ]; then
+            git config user.name "vorlenacademy"
+            git config user.email "vorlenacademy@users.noreply.github.com"
+            git mv medical-billing-practice.html index.html
+            git commit -m "Rename medical-billing-practice.html to index.html"
+            git push
+          else
+            echo "Nothing to rename"
+          fi
