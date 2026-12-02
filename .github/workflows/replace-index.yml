@@ -1,0 +1,26 @@
+name: Replace index.html with new version
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/replace-index.yml'
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace index.html
+        run: |
+          if [ -f medical-billing-practice.html ]; then
+            git config user.name "vorlenacademy"
+            git config user.email "vorlenacademy@users.noreply.github.com"
+            mv -f medical-billing-practice.html index.html
+            git add -A
+            git commit -m "Replace index.html with new login-system version" || echo "No changes to commit"
+            git push
+          else
+            echo "New file not found"
+            exit 1
+          fi
