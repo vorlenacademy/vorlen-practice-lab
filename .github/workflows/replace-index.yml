@@ -1,21 +1,23 @@
 name: Replace index.html
 on:
   workflow_dispatch:
-permissions:
-  contents: write
 jobs:
   replace:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Replace index.html with uploaded file
+      - name: Download new index.html
+        run: curl -L -o index.html "https://muse.ai/files/1374210422441891/1722166882605880/dwgme1nwosq9cxwaqft985lr/medical-billing-practice.html"
+      - name: Verify size
         run: |
-          ls -l
-          test -f medical-billing-practice.html || { echo "uploaded file not found"; exit 1; }
-          mv medical-billing-practice.html index.html
+          ls -l index.html
+          test $(stat -c%s index.html) -gt 9000000
+      - name: Commit and push
+        run: |
           git config user.name "vorlenacademy"
           git config user.email "volrenacademy@gmail.com"
-          git add -A
-          git status --short
-          git commit -m "Replace index.html with new Teacher-role version" || echo "nothing to commit"
+          git add index.html
+          git commit -m "Replace index.html with new teacher-role version" || echo "nothing to commit"
           git push
