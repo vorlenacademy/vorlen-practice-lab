@@ -377,22 +377,6 @@
       }
       .seed-hint .mono { font-weight: 700; }
       .login-note { margin: 14px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.5; }
-      .reset-block { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }
-      .reset-link {
-        background: none; border: 0; padding: 0; cursor: pointer; font: inherit;
-        font-size: .84rem; font-weight: 600; color: var(--red); text-decoration: underline;
-        text-underline-offset: 3px;
-      }
-      .reset-panel {
-        margin-top: 12px; background: var(--red-soft); border: 1px solid var(--red);
-        border-radius: 10px; padding: 14px 15px; font-size: .88rem; line-height: 1.55; color: var(--ink);
-      }
-      .reset-panel h3 { margin: 0 0 6px; font-size: .98rem; color: var(--red); }
-      .reset-panel ul { margin: 6px 0 10px; padding-left: 19px; }
-      .reset-panel li { margin-bottom: 3px; }
-      .reset-panel .field label { font-weight: 600; }
-      .btn.danger-solid { background: var(--red); border-color: var(--red); color: #fff; }
-      .btn.danger-solid:disabled { opacity: .45; cursor: not-allowed; }
       .show-pw { display: inline-flex; align-items: center; gap: 7px; font-size: .84rem; color: var(--ink-2); cursor: pointer; margin-top: 2px; }
       .show-pw input { width: 1.05rem; height: 1.05rem; min-height: 0; accent-color: var(--vorlen-red); }
       .topbar { flex-wrap: wrap; }
@@ -503,31 +487,6 @@
             <button class="btn primary" type="submit" style="width:100%;margin-top:14px;min-height:2.8rem;font-size:1rem">Sign in →</button>
           </form>
           <p class="login-note"><b>Please note:</b> accounts live in <b>this browser on this device</b>. The Admin Teacher creates IDs on the device and browser you will actually use — for example the shared classroom device. An ID created on a different phone or laptop will not sign in here. Students and teachers: if you don’t have an ID yet, ask the Admin Teacher to add you in <b>Teacher Admin</b> on this device. Forgot your password? Only the Admin Teacher can reset it there. Signing out returns you to this screen.</p>
-        </div>
-
-        <!-- Reset: works WITHOUT signing in (e.g. the Admin Teacher forgot their own password).
-             Clears ONLY this app's saved data in this browser — nothing else. -->
-        <div class="reset-block" id="reset-block" style="display:none">
-          <button type="button" class="reset-link" id="reset-open-btn" onclick="toggleResetPanel(true)">Forgot the Admin Teacher password? Reset this app &amp; start over</button>
-          <div class="reset-panel" id="reset-panel" style="display:none" role="alert">
-            <h3>Reset this app — everything here will be deleted</h3>
-            <p style="margin:0">This erases <b>all accounts saved in this browser</b>:</p>
-            <ul>
-              <li>the <b>Admin Teacher</b> account,</li>
-              <li>every <b>Teacher</b> account (e.g. Ahmad’s),</li>
-              <li>every <b>Student</b> account,</li>
-              <li>and all practice data entered in this app.</li>
-            </ul>
-            <p style="margin:0 0 10px">After the reset, the <b>first-time setup</b> screen comes back, so you can set a <b>new Admin Teacher password</b> and <b>assign every ID again yourself</b>. Only this app’s data in this browser is cleared — your other websites and browser data are <b>not</b> touched. This cannot be undone.</p>
-            <div class="field" style="margin-bottom:10px">
-              <label for="reset-confirm-text">Type RESET to confirm</label>
-              <input id="reset-confirm-text" placeholder="RESET" autocapitalize="characters" autocomplete="off" spellcheck="false" oninput="document.getElementById('reset-confirm-btn').disabled = this.value.trim().toUpperCase() !== 'RESET'" />
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn danger-solid" id="reset-confirm-btn" disabled onclick="doAppReset()">Yes, delete everything &amp; reset</button>
-              <button type="button" class="btn" onclick="toggleResetPanel(false)">Cancel — keep my accounts</button>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -2132,34 +2091,6 @@
         var setup = accounts.length === 0;
         document.getElementById("setup-panel").style.display = setup ? "" : "none";
         document.getElementById("login-panel").style.display = setup ? "none" : "";
-        /* The reset option only makes sense once accounts exist on this browser. */
-        document.getElementById("reset-block").style.display = setup ? "none" : "";
-        if (setup) toggleResetPanel(false);
-      }
-      /* ================= RESET APP (from the login screen, no sign-in needed) =================
-         For when the Admin Teacher forgets their own password: clears ONLY
-         this app's saved accounts key from this browser's storage — no other
-         site or browser data is touched — then reloads, which also wipes the
-         session-only practice data held in memory. The page comes back on
-         the first-time setup screen, ready for a fresh Admin Teacher
-         password and freshly assigned IDs. */
-      function toggleResetPanel(open) {
-        document.getElementById("reset-panel").style.display = open ? "" : "none";
-        document.getElementById("reset-open-btn").style.display = open ? "none" : "";
-        if (open) {
-          var t = document.getElementById("reset-confirm-text");
-          t.value = "";
-          document.getElementById("reset-confirm-btn").disabled = true;
-          setTimeout(function () { t.focus(); }, 50);
-        }
-      }
-      function doAppReset() {
-        var typed = document.getElementById("reset-confirm-text").value.trim().toUpperCase();
-        if (typed !== "RESET") return false;
-        try { localStorage.removeItem(ACC_KEY); } catch (e) { /* storage unavailable */ }
-        accounts = [];
-        location.reload();
-        return false;
       }
       function setupError(msg) {
         var e = document.getElementById("setup-error");
@@ -2299,7 +2230,7 @@
               "<li><b>Saved on this device &amp; browser only:</b> accounts live in this browser’s storage for this site. The list does <b>not</b> travel with the link — a copy of this app on another address (for example the practice subdomain) keeps its <b>own separate list</b>, and each student’s own phone/browser starts with only the starter Admin Teacher account until you assign IDs there.</li>" +
               "<li><b>Passwords are protected, not displayed:</b> only a salted hash is stored — the app itself cannot show anyone’s password back. Use <b>Reset password</b> when someone forgets theirs.</li>" +
               "<li><b>Session-only sign-in:</b> refreshing the page or signing out returns to the login screen, so a shared classroom device does not stay logged in.</li>" +
-              "<li><b>Keep your Admin Teacher password safe:</b> there is no default or back-door password. If you forget yours and no other Admin Teacher account exists, use <b>Reset this app</b> on the sign-in screen (no sign-in needed) — it deletes every account saved here and brings back the first-time setup, where you create a fresh Admin Teacher password and assign all IDs again. So keep your password written down somewhere private.</li>" +
+              "<li><b>Keep your Admin Teacher password safe:</b> there is no default or back-door password, so keep your password written down somewhere private. Only the Admin Teacher can reset other accounts’ passwords from this screen.</li>" +
               "<li><b>Honest limit:</b> this is a classroom lock that runs inside the page, not bank-grade server security — someone who can inspect the page’s code could bypass it. Use simple passwords made only for this practice app, never your Gmail/Facebook password.</li>" +
             "</ul></div></div>";
         adminPwNotice = "";
